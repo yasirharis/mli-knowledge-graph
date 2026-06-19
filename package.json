@@ -1,0 +1,14 @@
+{
+  "name": "repomap",
+  "version": "0.0.1",
+  "author": "yasir.haris@gmail.com",
+  "type": "module",
+  "scripts": {
+    "update": "npm uninstall wrangler && npm install -D wrangler",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy --minify"
+  },
+  "devDependencies": {
+    "wrangler": "^4.81.1"
+  }
+}
