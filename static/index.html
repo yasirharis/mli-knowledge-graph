@@ -1,0 +1,1017 @@
+<!-- static/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RepoMap - Code Analysis Dashboard</title>
+    <style>
+        /* ===== RESET & BASE ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #161b22; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+        .container { max-width: 1400px; margin: 0 auto; }
+
+        /* ===== HEADER ===== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 2px solid #21262d;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header h1 { 
+            color: #58a6ff; 
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .header .subtitle {
+            color: #8b949e;
+            font-size: 14px;
+            background: #161b22;
+            padding: 4px 12px;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+        }
+        .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        /* ===== BADGES ===== */
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-success { background: #238636; color: #fff; }
+        .badge-warning { background: #d29922; color: #fff; }
+        .badge-error { background: #da3633; color: #fff; }
+        .badge-info { background: #1f6feb; color: #fff; }
+        .badge-neutral { background: #21262d; color: #8b949e; }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: border-color 0.2s;
+        }
+        .card:hover { border-color: #484f58; }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .card h2 { 
+            color: #f0f6fc; 
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card h2 .icon { font-size: 22px; }
+        .card-subtitle { color: #8b949e; font-size: 13px; }
+
+        /* ===== GRID ===== */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+
+        /* ===== STATS ===== */
+        .stat-box {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 16px 20px;
+            text-align: center;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .stat-box:hover { transform: translateY(-2px); border-color: #58a6ff; }
+        .stat-box .value { 
+            font-size: 30px; 
+            font-weight: 700;
+            color: #58a6ff;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-box .label { 
+            color: #8b949e;
+            font-size: 13px;
+            margin-top: 4px;
+        }
+        .stat-box .trend {
+            font-size: 12px;
+            margin-top: 4px;
+        }
+        .trend-up { color: #3fb950; }
+        .trend-down { color: #f85149; }
+
+        /* ===== ENDPOINTS ===== */
+        .endpoint {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 4px;
+            padding: 10px 14px;
+            margin: 5px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 13px;
+            transition: background 0.2s;
+        }
+        .endpoint:hover { background: #161b22; }
+        .method {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            min-width: 40px;
+            text-align: center;
+        }
+        .method-get { background: #238636; color: #fff; }
+        .method-post { background: #d29922; color: #fff; }
+        .method-ws { background: #bc8cff; color: #0d1117; }
+        .method-put { background: #1f6feb; color: #fff; }
+        .method-delete { background: #da3633; color: #fff; }
+        .path { color: #58a6ff; }
+        .desc { color: #8b949e; font-family: 'Segoe UI', sans-serif; font-size: 12px; }
+
+        /* ===== FORMS & INPUTS ===== */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .input-group .input {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 14px;
+            flex: 1;
+            min-width: 200px;
+            transition: border-color 0.2s;
+        }
+        .input-group .input:focus {
+            outline: none;
+            border-color: #58a6ff;
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+        }
+        .input-group select.input {
+            flex: 0 1 auto;
+            min-width: 120px;
+            cursor: pointer;
+        }
+        .input-group .input::placeholder { color: #484f58; }
+
+        .btn {
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .btn:hover { background: #30363d; border-color: #484f58; }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-primary {
+            background: #238636;
+            border-color: #238636;
+        }
+        .btn-primary:hover { background: #2ea043; border-color: #2ea043; }
+        .btn-danger {
+            background: #da3633;
+            border-color: #da3633;
+        }
+        .btn-danger:hover { background: #f85149; border-color: #f85149; }
+        .btn-outline {
+            background: transparent;
+            border-color: #30363d;
+        }
+        .btn-outline:hover { background: #21262d; }
+        .btn-sm { padding: 4px 12px; font-size: 12px; }
+
+        /* ===== LOG ===== */
+        .log {
+            max-height: 250px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 12px;
+            background: #0d1117;
+            border-radius: 6px;
+            padding: 10px;
+            border: 1px solid #21262d;
+        }
+        .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid #161b22;
+            display: flex;
+            gap: 10px;
+        }
+        .log-entry:last-child { border-bottom: none; }
+        .log-time { color: #484f58; min-width: 70px; }
+        .log-info { color: #58a6ff; }
+        .log-success { color: #3fb950; }
+        .log-error { color: #f85149; }
+        .log-warning { color: #d29922; }
+
+        /* ===== WS STATUS ===== */
+        .ws-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .ws-status .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .ws-status.connected { background: #23863622; color: #3fb950; }
+        .ws-status.connected .dot { background: #3fb950; }
+        .ws-status.disconnected { background: #21262d; color: #8b949e; }
+        .ws-status.disconnected .dot { background: #8b949e; }
+        .ws-status.error { background: #da363322; color: #f85149; }
+        .ws-status.error .dot { background: #f85149; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1024px) {
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 768px) {
+            .header { flex-direction: column; align-items: flex-start; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .input-group { flex-direction: column; align-items: stretch; }
+            .input-group .input { min-width: 100%; }
+            .endpoint { font-size: 12px; }
+            .stat-box .value { font-size: 24px; }
+        }
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .card { padding: 15px; }
+        }
+
+        /* ===== MISC ===== */
+        .flex { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .mt-10 { margin-top: 10px; }
+        .mb-10 { margin-bottom: 10px; }
+        .gap-5 { gap: 5px; }
+        .text-muted { color: #8b949e; }
+        .text-success { color: #3fb950; }
+        .text-danger { color: #f85149; }
+        .text-warning { color: #d29922; }
+        .text-info { color: #58a6ff; }
+        .w-full { width: 100%; }
+        .truncate { 
+            white-space: nowrap; 
+            overflow: hidden; 
+            text-overflow: ellipsis; 
+            max-width: 300px;
+        }
+
+        /* ===== QUERY RESULTS ===== */
+        .result-item {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 4px;
+            padding: 10px 14px;
+            margin: 4px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .result-item .file-path {
+            color: #8b949e;
+            font-size: 12px;
+            font-family: monospace;
+        }
+        .result-item .symbol-name {
+            color: #f0f6fc;
+            font-weight: 500;
+        }
+        .result-item .symbol-type {
+            color: #d29922;
+            font-size: 11px;
+            background: #161b22;
+            padding: 1px 8px;
+            border-radius: 10px;
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #8b949e;
+        }
+        .empty-state .icon { font-size: 48px; margin-bottom: 15px; }
+        .empty-state h3 { color: #f0f6fc; margin-bottom: 8px; }
+
+        /* ===== TOAST ===== */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 12px 20px;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+            animation: slideIn 0.3s ease;
+            min-width: 250px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+        .toast-success { background: #238636; }
+        .toast-error { background: #da3633; }
+        .toast-warning { background: #d29922; }
+        .toast-info { background: #1f6feb; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- ===== HEADER ===== -->
+        <header class="header">
+            <div class="header-left">
+                <h1>📊 RepoMap</h1>
+                <span class="subtitle">v1.0.0</span>
+                <span id="repoStatusBadge" class="badge badge-neutral">Not Initialized</span>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-outline btn-sm" onclick="refreshAll()">🔄 Refresh</button>
+                <button class="btn btn-outline btn-sm" onclick="clearLogs()">🗑️ Clear Logs</button>
+            </div>
+        </header>
+
+        <!-- ===== REPOSITORY INIT ===== -->
+        <div class="card">
+            <div class="card-header">
+                <h2><span class="icon">📁</span> Repository</h2>
+                <span id="repoPathDisplay" class="card-subtitle">No repository loaded</span>
+            </div>
+            <div class="input-group">
+                <input type="text" id="repoPath" class="input" placeholder="Enter repository path (e.g., D:/my-project)" />
+                <button id="initBtn" class="btn btn-primary">🚀 Initialize</button>
+                <button id="scanBtn" class="btn btn-outline" disabled>🔍 Scan</button>
+            </div>
+            <div id="initStatus" class="mt-10 text-muted" style="font-size:13px;"></div>
+        </div>
+
+        <!-- ===== STATS ===== -->
+        <div class="grid-4" id="statsGrid">
+            <div class="stat-box">
+                <div class="value" id="totalFiles">—</div>
+                <div class="label">📄 Total Files</div>
+            </div>
+            <div class="stat-box">
+                <div class="value" id="totalSymbols">—</div>
+                <div class="label">🔧 Symbols</div>
+            </div>
+            <div class="stat-box">
+                <div class="value" id="totalLines">—</div>
+                <div class="label">📝 Lines of Code</div>
+            </div>
+            <div class="stat-box">
+                <div class="value" id="languages">—</div>
+                <div class="label">🌐 Languages</div>
+            </div>
+        </div>
+
+        <!-- ===== MAIN GRID ===== -->
+        <div class="grid-2">
+            <!-- LEFT COLUMN -->
+            <div>
+
+                <!-- ===== QUERY ===== -->
+                <div class="card">
+                    <h2><span class="icon">🔍</span> Query Codebase</h2>
+                    <div class="input-group">
+                        <input type="text" id="queryInput" class="input" placeholder="Search symbols or files..." />
+                        <select id="queryType" class="input">
+                            <option value="symbol">Symbols</option>
+                            <option value="file">Files</option>
+                        </select>
+                        <button id="queryBtn" class="btn btn-primary">Search</button>
+                    </div>
+                    <div id="queryResults" class="mt-10"></div>
+                </div>
+
+                <!-- ===== CALL CHAIN ===== -->
+                <div class="card">
+                    <h2><span class="icon">🔗</span> Call Chain</h2>
+                    <div class="input-group">
+                        <input type="text" id="callChainInput" class="input" placeholder="Function name..." />
+                        <input type="number" id="callChainDepth" class="input" value="3" min="1" max="10" style="max-width:80px;" />
+                        <button id="callChainBtn" class="btn btn-primary">Analyze</button>
+                    </div>
+                    <div id="callChainResults" class="mt-10"></div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN -->
+            <div>
+
+                <!-- ===== WEBSOCKET ===== -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2><span class="icon">🔌</span> WebSocket</h2>
+                        <span id="wsStatusLabel" class="ws-status disconnected">
+                            <span class="dot"></span> Disconnected
+                        </span>
+                    </div>
+                    <div class="input-group">
+                        <button id="wsConnectBtn" class="btn btn-primary">Connect</button>
+                        <button id="wsDisconnectBtn" class="btn btn-danger" disabled>Disconnect</button>
+                        <button id="wsPingBtn" class="btn btn-outline" disabled>Ping</button>
+                        <button id="wsStatsBtn" class="btn btn-outline" disabled>Get Stats</button>
+                        <button id="wsOverviewBtn" class="btn btn-outline" disabled>Get Overview</button>
+                    </div>
+                    <div class="log" id="wsLog">
+                        <div class="log-entry">
+                            <span class="log-time">[System]</span>
+                            <span class="log-info">WebSocket log will appear here</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== DIAGNOSTICS ===== -->
+                <div class="card">
+                    <div class="flex-between">
+                        <h2><span class="icon">🩺</span> Diagnostics</h2>
+                        <button id="doctorBtn" class="btn btn-outline">Run Diagnostics</button>
+                    </div>
+                    <div id="doctorResults" class="mt-10"></div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ===== API ENDPOINTS ===== -->
+        <div class="card">
+            <div class="card-header">
+                <h2><span class="icon">📋</span> API Endpoints</h2>
+                <button id="toggleEndpoints" class="btn btn-outline btn-sm">Show</button>
+            </div>
+            <div id="endpointsContainer" style="display:none;"></div>
+        </div>
+
+        <!-- ===== FOOTER ===== -->
+        <footer style="text-align:center;padding:20px 0;color:#484f58;font-size:13px;border-top:1px solid #21262d;margin-top:20px;">
+            RepoMap Server • <span id="uptimeDisplay">0s</span> uptime • 
+            <span id="requestCount">0</span> requests
+        </footer>
+    </div>
+
+    <!-- ===== TOAST CONTAINER ===== -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ============================================================
+        //  CONFIG & STATE
+        // ============================================================
+        const API_BASE = 'http://localhost:8000';
+        let ws = null;
+        let wsReconnectTimer = null;
+        let repoInitialized = false;
+        let statsInterval = null;
+
+        // ============================================================
+        //  TOAST SYSTEM
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ============================================================
+        //  LOGGING
+        // ============================================================
+        function addLog(message, type = 'info', target = 'wsLog') {
+            const log = document.getElementById(target);
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const time = new Date().toLocaleTimeString();
+            entry.innerHTML = `
+                <span class="log-time">[${time}]</span>
+                <span class="log-${type}">${message}</span>
+            `;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function clearLogs() {
+            const log = document.getElementById('wsLog');
+            log.innerHTML = `
+                <div class="log-entry">
+                    <span class="log-time">[System]</span>
+                    <span class="log-info">Logs cleared</span>
+                </div>
+            `;
+        }
+
+        // ============================================================
+        //  API HELPERS
+        // ============================================================
+        async function apiFetch(endpoint, options = {}) {
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    ...options,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(options.headers || {})
+                    }
+                });
+                if (!response.ok) {
+                    const error = await response.json().catch(() => ({}));
+                    throw new Error(error.detail || `HTTP ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                showToast(`API Error: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+
+        // ============================================================
+        //  INITIALIZE REPOSITORY
+        // ============================================================
+        document.getElementById('initBtn').addEventListener('click', async () => {
+            const path = document.getElementById('repoPath').value.trim();
+            if (!path) {
+                showToast('Please enter a repository path', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('initBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Initializing...';
+
+            try {
+                const data = await apiFetch('/api/init', {
+                    method: 'POST',
+                    body: JSON.stringify({ repo_path: path })
+                });
+
+                if (data.success) {
+                    repoInitialized = true;
+                    document.getElementById('repoStatusBadge').className = 'badge badge-success';
+                    document.getElementById('repoStatusBadge').textContent = 'Active';
+                    document.getElementById('repoPathDisplay').textContent = `📁 ${path}`;
+                    document.getElementById('scanBtn').disabled = false;
+                    document.getElementById('initStatus').innerHTML = 
+                        `<span style="color:#3fb950;">✅ ${data.message}</span>`;
+                    showToast('Repository initialized successfully!', 'success');
+                    await loadOverview();
+                    await loadStats();
+                } else {
+                    showToast(`Failed: ${data.message || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                document.getElementById('initStatus').innerHTML = 
+                    `<span style="color:#f85149;">❌ ${error.message}</span>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🚀 Initialize';
+            }
+        });
+
+        document.getElementById('scanBtn').addEventListener('click', async () => {
+            await loadOverview();
+            await loadStats();
+            showToast('Repository scanned successfully', 'success');
+        });
+
+        // ============================================================
+        //  LOAD OVERVIEW
+        // ============================================================
+        async function loadOverview() {
+            try {
+                const data = await apiFetch('/api/overview');
+                document.getElementById('totalFiles').textContent = data.total_files || 0;
+                document.getElementById('totalSymbols').textContent = data.total_symbols || 0;
+                document.getElementById('totalLines').textContent = data.stats?.total_lines || 0;
+                document.getElementById('languages').textContent = Object.keys(data.languages || {}).length || 0;
+                repoInitialized = true;
+                document.getElementById('repoStatusBadge').className = 'badge badge-success';
+                document.getElementById('repoStatusBadge').textContent = 'Active';
+                document.getElementById('repoPathDisplay').textContent = `📁 ${data.repo_path}`;
+                document.getElementById('scanBtn').disabled = false;
+            } catch (error) {
+                if (error.message.includes('not initialized')) {
+                    document.getElementById('repoStatusBadge').className = 'badge badge-warning';
+                    document.getElementById('repoStatusBadge').textContent = 'Not Initialized';
+                    repoInitialized = false;
+                }
+            }
+        }
+
+        // ============================================================
+        //  LOAD STATS
+        // ============================================================
+        async function loadStats() {
+            try {
+                const data = await apiFetch('/api/stats');
+                document.getElementById('requestCount').textContent = data.total_requests || 0;
+                const uptime = data.uptime || 0;
+                document.getElementById('uptimeDisplay').textContent = formatUptime(uptime);
+            } catch (error) {
+                // Silently fail for stats
+            }
+        }
+
+        function formatUptime(seconds) {
+            const d = Math.floor(seconds / 86400);
+            const h = Math.floor((seconds % 86400) / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            if (d > 0) return `${d}d ${h}h`;
+            if (h > 0) return `${h}h ${m}m`;
+            if (m > 0) return `${m}m ${s}s`;
+            return `${s}s`;
+        }
+
+        // ============================================================
+        //  QUERY
+        // ============================================================
+        document.getElementById('queryBtn').addEventListener('click', async () => {
+            const q = document.getElementById('queryInput').value.trim();
+            const type = document.getElementById('queryType').value;
+            if (!q) {
+                showToast('Please enter a search query', 'warning');
+                return;
+            }
+
+            const container = document.getElementById('queryResults');
+            container.innerHTML = '<div class="text-muted">Searching...</div>';
+
+            try {
+                const data = await apiFetch(`/api/query?q=${encodeURIComponent(q)}&type=${type}`);
+                
+                if (data.results && data.results.length > 0) {
+                    container.innerHTML = `
+                        <div class="text-muted mb-10">Found ${data.total} result${data.total > 1 ? 's' : ''} for "${q}"</div>
+                        ${data.results.map(r => `
+                            <div class="result-item">
+                                <div>
+                                    ${r.type === 'symbol' ? `
+                                        <span class="symbol-name">${r.symbol.name}</span>
+                                        <span class="symbol-type">${r.symbol.type}</span>
+                                    ` : `
+                                        <span class="symbol-name">📄 ${r.file}</span>
+                                    `}
+                                </div>
+                                <span class="file-path">${r.file}</span>
+                            </div>
+                        `).join('')}
+                    `;
+                } else {
+                    container.innerHTML = `<div class="empty-state"><p>No results found for "${q}"</p></div>`;
+                }
+            } catch (error) {
+                container.innerHTML = `<div class="text-danger">Error: ${error.message}</div>`;
+            }
+        });
+
+        // Enter key for query
+        document.getElementById('queryInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') document.getElementById('queryBtn').click();
+        });
+
+        // ============================================================
+        //  CALL CHAIN
+        // ============================================================
+        document.getElementById('callChainBtn').addEventListener('click', async () => {
+            const func = document.getElementById('callChainInput').value.trim();
+            const depth = document.getElementById('callChainDepth').value || 3;
+
+            if (!func) {
+                showToast('Please enter a function name', 'warning');
+                return;
+            }
+
+            const container = document.getElementById('callChainResults');
+            container.innerHTML = '<div class="text-muted">Analyzing call chain...</div>';
+
+            try {
+                const data = await apiFetch(`/api/call-chain?function=${encodeURIComponent(func)}&depth=${depth}`);
+                
+                if (data.chain && data.chain.length > 0) {
+                    container.innerHTML = `
+                        <div class="text-muted mb-10">Call chain for <strong>${func}</strong> (depth: ${depth})</div>
+                        ${data.chain.map((c, i) => `
+                            <div class="result-item" style="margin-left:${c.depth * 20}px;border-left:${c.depth > 0 ? '2px solid #30363d' : 'none'};">
+                                <div>
+                                    <span class="symbol-name">${c.function}</span>
+                                    <span class="symbol-type">depth ${c.depth}</span>
+                                </div>
+                                <span class="file-path">${c.file || 'unknown'}</span>
+                            </div>
+                        `).join('')}
+                        <div class="text-muted mt-10">Total: ${data.total} calls</div>
+                    `;
+                } else {
+                    container.innerHTML = `<div class="empty-state"><p>No call chain found for "${func}"</p></div>`;
+                }
+            } catch (error) {
+                container.innerHTML = `<div class="text-danger">Error: ${error.message}</div>`;
+            }
+        });
+
+        document.getElementById('callChainInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') document.getElementById('callChainBtn').click();
+        });
+
+        // ============================================================
+        //  DOCTOR / DIAGNOSTICS
+        // ============================================================
+        document.getElementById('doctorBtn').addEventListener('click', async () => {
+            const container = document.getElementById('doctorResults');
+            container.innerHTML = '<div class="text-muted">Running diagnostics...</div>';
+
+            try {
+                const data = await apiFetch('/api/doctor');
+                const statusColor = data.status === 'healthy' ? '#3fb950' : data.status === 'warning' ? '#d29922' : '#f85149';
+                container.innerHTML = `
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                        <span class="badge ${data.status === 'healthy' ? 'badge-success' : data.status === 'warning' ? 'badge-warning' : 'badge-error'}">
+                            ${data.status.toUpperCase()}
+                        </span>
+                        <span class="text-muted" style="font-size:12px;">${data.timestamp}</span>
+                    </div>
+                    ${data.issues && data.issues.length > 0 ? `
+                        <div style="color:#f85149;font-weight:500;">Issues:</div>
+                        ${data.issues.map(i => `<div class="endpoint" style="border-color:#da3633;">❌ ${i}</div>`).join('')}
+                    ` : ''}
+                    ${data.warnings && data.warnings.length > 0 ? `
+                        <div style="color:#d29922;font-weight:500;margin-top:8px;">Warnings:</div>
+                        ${data.warnings.map(w => `<div class="endpoint" style="border-color:#d29922;">⚠️ ${w}</div>`).join('')}
+                    ` : ''}
+                    ${data.recommendations && data.recommendations.length > 0 ? `
+                        <div style="color:#58a6ff;font-weight:500;margin-top:8px;">Recommendations:</div>
+                        ${data.recommendations.map(r => `<div class="endpoint" style="border-color:#1f6feb;">💡 ${r}</div>`).join('')}
+                    ` : ''}
+                    ${!data.issues && !data.warnings ? '<div style="color:#3fb950;">✅ All systems healthy!</div>' : ''}
+                `;
+                showToast(`Diagnostics: ${data.status}`, data.status === 'healthy' ? 'success' : 'warning');
+            } catch (error) {
+                container.innerHTML = `<div class="text-danger">Error: ${error.message}</div>`;
+            }
+        });
+
+        // ============================================================
+        //  WEBSOCKET
+        // ============================================================
+        function updateWSStatus(status, message = '') {
+            const label = document.getElementById('wsStatusLabel');
+            label.className = `ws-status ${status}`;
+            const dot = label.querySelector('.dot');
+            const text = label.childNodes[2];
+            if (text) text.textContent = message;
+            
+            document.getElementById('wsConnectBtn').disabled = status === 'connected';
+            document.getElementById('wsDisconnectBtn').disabled = status !== 'connected';
+            document.getElementById('wsPingBtn').disabled = status !== 'connected';
+            document.getElementById('wsStatsBtn').disabled = status !== 'connected';
+            document.getElementById('wsOverviewBtn').disabled = status !== 'connected';
+        }
+
+        function connectWS() {
+            if (ws && ws.readyState === WebSocket.OPEN) return;
+
+            try {
+                ws = new WebSocket('ws://localhost:8000/api/ws');
+                
+                ws.onopen = () => {
+                    updateWSStatus('connected', 'Connected');
+                    addLog('WebSocket connected', 'success');
+                    showToast('WebSocket connected', 'success');
+                };
+                
+                ws.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        addLog(`Received: ${data.type || 'message'}`, 'info');
+                        
+                        if (data.type === 'stats') {
+                            addLog(`Stats: ${JSON.stringify(data.data).substring(0, 100)}...`, 'info');
+                        } else if (data.type === 'overview') {
+                            addLog(`Overview: ${data.data.total_files || 0} files, ${data.data.total_symbols || 0} symbols`, 'success');
+                        } else if (data.type === 'error') {
+                            addLog(`Error: ${data.message}`, 'error');
+                        }
+                    } catch (e) {
+                        addLog(`Raw: ${event.data}`, 'info');
+                    }
+                };
+                
+                ws.onclose = () => {
+                    updateWSStatus('disconnected', 'Disconnected');
+                    addLog('WebSocket disconnected', 'warning');
+                    showToast('WebSocket disconnected', 'warning');
+                    ws = null;
+                    
+                    // Auto-reconnect after 5s
+                    if (wsReconnectTimer) clearTimeout(wsReconnectTimer);
+                    wsReconnectTimer = setTimeout(() => {
+                        if (!ws || ws.readyState !== WebSocket.OPEN) {
+                            addLog('Auto-reconnecting...', 'info');
+                            connectWS();
+                        }
+                    }, 5000);
+                };
+                
+                ws.onerror = (error) => {
+                    updateWSStatus('error', 'Error');
+                    addLog(`WebSocket error: ${error.message || 'Unknown'}`, 'error');
+                };
+            } catch (error) {
+                showToast(`WebSocket error: ${error.message}`, 'error');
+            }
+        }
+
+        document.getElementById('wsConnectBtn').addEventListener('click', connectWS);
+
+        document.getElementById('wsDisconnectBtn').addEventListener('click', () => {
+            if (ws) {
+                ws.close();
+                ws = null;
+                updateWSStatus('disconnected', 'Disconnected');
+                if (wsReconnectTimer) {
+                    clearTimeout(wsReconnectTimer);
+                    wsReconnectTimer = null;
+                }
+                addLog('WebSocket disconnected manually', 'warning');
+            }
+        });
+
+        document.getElementById('wsPingBtn').addEventListener('click', () => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send('ping');
+                addLog('Sent: ping', 'info');
+            }
+        });
+
+        document.getElementById('wsStatsBtn').addEventListener('click', () => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send('stats');
+                addLog('Sent: stats', 'info');
+            }
+        });
+
+        document.getElementById('wsOverviewBtn').addEventListener('click', () => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send('overview');
+                addLog('Sent: overview', 'info');
+            }
+        });
+
+        // ============================================================
+        //  API ENDPOINTS (toggle)
+        // ============================================================
+        document.getElementById('toggleEndpoints').addEventListener('click', async () => {
+            const container = document.getElementById('endpointsContainer');
+            const btn = document.getElementById('toggleEndpoints');
+            
+            if (container.style.display === 'none') {
+                try {
+                    const data = await apiFetch('/api');
+                    container.innerHTML = data.endpoints.map(e => `
+                        <div class="endpoint">
+                            <span class="method method-${e.method.toLowerCase()}">${e.method}</span>
+                            <span class="path">${e.path}</span>
+                            <span class="desc">- ${e.description}</span>
+                        </div>
+                    `).join('');
+                    container.style.display = 'block';
+                    btn.textContent = 'Hide';
+                } catch (error) {
+                    container.innerHTML = `<div class="text-danger">Error loading endpoints</div>`;
+                    container.style.display = 'block';
+                }
+            } else {
+                container.style.display = 'none';
+                btn.textContent = 'Show';
+            }
+        });
+
+        // ============================================================
+        //  REFRESH ALL
+        // ============================================================
+        async function refreshAll() {
+            showToast('Refreshing...', 'info');
+            await loadOverview();
+            await loadStats();
+            
+            // Also refresh query results if they exist
+            const queryInput = document.getElementById('queryInput');
+            if (queryInput.value.trim()) {
+                document.getElementById('queryBtn').click();
+            }
+        }
+
+        // ============================================================
+        //  AUTO REFRESH
+        // ============================================================
+        setInterval(() => {
+            loadStats();
+        }, 30000);
+
+        setInterval(() => {
+            if (repoInitialized) {
+                loadOverview().catch(() => {});
+            }
+        }, 60000);
+
+        // ============================================================
+        //  INIT ON LOAD
+        // ============================================================
+        window.addEventListener('load', () => {
+            loadOverview().catch(() => {});
+            loadStats().catch(() => {});
+            
+            // Auto-connect WebSocket after 2s
+            setTimeout(() => {
+                connectWS();
+            }, 2000);
+        });
+
+        // ============================================================
+        //  KEYBOARD SHORTCUTS
+        // ============================================================
+        document.addEventListener('keydown', (e) => {
+            // Ctrl+Enter to query
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                if (document.activeElement?.id === 'queryInput') {
+                    document.getElementById('queryBtn').click();
+                }
+                if (document.activeElement?.id === 'callChainInput') {
+                    document.getElementById('callChainBtn').click();
+                }
+            }
+            // Ctrl+R to refresh
+            if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+                e.preventDefault();
+                refreshAll();
+            }
+        });
+
+        console.log('🚀 RepoMap Dashboard loaded!');
+        console.log('📝 Shortcuts: Ctrl+Enter to search, Ctrl+R to refresh');
+    </script>
+</body>
+</html>
